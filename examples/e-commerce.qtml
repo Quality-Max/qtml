@@ -1,0 +1,130 @@
+QTML/1.0
+
+import "web.vocab" as web
+import "auth.vocab" as auth
+
+@author("ruslan@qualitymax.io")
+@created("2026-02-10")
+@tags([e-commerce, checkout, p1])
+
+contract CheckoutFlow @app("https://staging.shop.example.com") @version("1.0.0") {
+    context {
+        domain: e-commerce
+        auth: oauth2
+        risk: high
+        locale: [en-US, de-DE]
+        environment: staging
+        compliance: [pci-dss, gdpr]
+    }
+
+    persona shopper {
+        auth: email_password
+        attributes {
+            email: "test+{unique}@example.com"
+            password: env(TEST_PASSWORD)
+            role: customer
+        }
+        state {
+            has_profile: true
+            has_payment_method: true
+            cart: empty
+        }
+    }
+
+    persona guest {
+        auth: none
+        state {
+            cart: empty
+        }
+    }
+
+    fixture products {
+        format: json
+        source: inline
+        data: [
+            { sku: "WIDGET-001", name: "Blue Widget", price: 29.99, stock: 100 },
+            { sku: "WIDGET-002", name: "Red Widget", price: 34.99, stock: 0 },
+        ]
+    }
+
+    # --- Intents ---
+
+    intent add_to_cart {
+        describe: "User can add in-stock products to their cart"
+        type: e2e
+        given: persona.shopper AND web.page(/products)
+        when: web.click(product[sku="WIDGET-001"]) THEN web.click(button.add_to_cart)
+        then: cart.count == 1 AND cart.total == 29.99
+        constraints {
+            !latency < 2s
+            !no_console_errors
+            accessibility: wcag-aa
+        }
+        variations [
+            out_of_stock {
+                given: persona.shopper AND web.page(/products)
+                when: web.click(product[sku="WIDGET-002"])
+                then: button.add_to_cart.disabled AND message.visible("Out of stock")
+            },
+            guest_user -> cart.count == 1,
+            multiple_items -> cart.count == 3 AND cart.total == 124.97,
+        ]
+    }
+
+    intent complete_checkout {
+        describe: "Authenticated user can complete purchase with saved payment"
+        type: e2e
+        requires: add_to_cart
+        given: persona.shopper AND cart.has_items(count >= 1)
+        when: web.navigate(/checkout)
+            THEN web.fill(shipping_form, persona.shopper.address)
+            THEN web.select(payment: saved_card)
+            THEN web.click(button.place_order)
+        then: order.confirmed
+            AND email.sent(to: persona.shopper.email, template: "order_confirmation")
+            AND inventory.decremented(sku: "WIDGET-001", by: 1)
+        constraints {
+            !latency < 5s
+            !no_console_errors
+            !sec.no_sensitive_data_in_url
+            perf.lcp < 2.5s
+        }
+        variations [
+            payment_declined -> error.visible("Payment declined") AND order.not_created,
+            address_validation_fail -> validation.error(field: zip_code),
+            session_expired_mid_checkout -> redirect(/login) AND cart.preserved,
+            concurrent_purchase_last_item -> error.visible("Item no longer available"),
+        ]
+    }
+
+    intent verify_order_email {
+        describe: "Order confirmation email contains correct details"
+        type: api
+        requires: complete_checkout
+        given: order.confirmed
+        when: api.get(/api/orders/{order_id}/email)
+        then: email.subject CONTAINS "Order Confirmation"
+            AND email.body CONTAINS order.total
+            AND email.body CONTAINS order.items[0].name
+    }
+
+    intent checkout_performance {
+        describe: "Checkout page meets performance budgets under load"
+        type: performance
+        given: 50 concurrent_users
+        when: web.navigate(/checkout) WITHIN 10s
+        then: perf.p95_latency < 3s
+            AND perf.error_rate < 1%
+            AND perf.throughput > 20 rps
+    }
+
+    intent checkout_accessibility {
+        describe: "Checkout is fully accessible"
+        type: accessibility
+        given: web.page(/checkout)
+        then: a11y.wcag_aa_pass
+            AND a11y.keyboard_navigable
+            AND a11y.screen_reader_compatible
+            AND a11y.color_contrast >= 4.5
+    }
+}

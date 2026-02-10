@@ -1,0 +1,54 @@
+QTML/1.0
+
+import "api.vocab" as api
+
+contract UserAPI @app("https://api.example.com/v2") {
+    context {
+        domain: saas
+        auth: api-key
+        risk: high
+    }
+
+    intent create_user {
+        describe: "Create a new user via API"
+        type: api
+        when: api.post(/users, { name: "Test User", email: "test+{unique}@example.com" })
+        then: api.status(201) AND api.response.id EXISTS AND api.response.created_at EXISTS
+        constraints {
+            !latency < 500ms
+            !api.response_schema("schemas/user.json")
+            api.idempotent
+        }
+        variations [
+            duplicate_email -> api.status(409) AND api.error("Email already exists"),
+            invalid_email("not-an-email") -> api.status(422),
+            missing_name -> api.status(422) AND api.error(field: "name"),
+            sql_injection("'; DROP TABLE users; --") -> api.status(422),
+            xss_payload("<script>alert(1)</script>") -> api.status(422) AND api.response NOT CONTAINS "<script>",
+        ]
+    }
+
+    intent get_user {
+        describe: "Retrieve user by ID"
+        type: api
+        requires: create_user
+        when: api.get(/users/{user_id})
+        then: api.status(200) AND api.response.name == "Test User"
+        variations [
+            not_found("nonexistent-id") -> api.status(404),
+            deleted_user -> api.status(410),
+        ]
+    }
+
+    intent list_users {
+        describe: "List users with pagination"
+        type: api
+        when: api.get(/users, { page: 1, per_page: 10 })
+        then: api.status(200)
+            AND api.response.data IS list
+            AND api.response.meta.total >= 0
+        constraints {
+            !latency < 1s
+        }
+    }
+}

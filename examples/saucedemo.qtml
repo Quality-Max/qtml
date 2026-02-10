@@ -1,0 +1,106 @@
+QTML/1.0
+
+import "web.vocab" as web
+
+@author("ruslan@qualitymax.io")
+@created("2026-02-10")
+@tags([demo, saucedemo, checkout])
+
+contract SaucedemoCheckout @app("https://www.saucedemo.com") @version("1.0.0") {
+    context {
+        domain: e-commerce
+        auth: email_password
+        risk: medium
+        environment: production
+        patterns {
+            selectors: [data-test, id, text]
+            assertions: expect
+        }
+    }
+
+    persona standard_user {
+        auth: email_password
+        attributes {
+            email: "standard_user"
+            password: "secret_sauce"
+        }
+    }
+
+    persona locked_user {
+        auth: email_password
+        attributes {
+            email: "locked_out_user"
+            password: "secret_sauce"
+        }
+    }
+
+    # --- Intents ---
+
+    intent verify_login {
+        describe: "Standard user can log in successfully"
+        type: e2e
+        given: web.page(/index.html)
+        when: web.fill([data-test="username"], persona.standard_user.email)
+            THEN web.fill([data-test="password"], persona.standard_user.password)
+            THEN web.click([data-test="login-button"])
+        then: web.url CONTAINS "/inventory.html"
+            AND web.element([data-test="inventory-list"]).visible
+        constraints {
+            !latency < 3s
+            !no_console_errors
+        }
+        variations [
+            locked_user {
+                given: web.page(/index.html)
+                when: web.fill([data-test="username"], "locked_out_user")
+                    THEN web.fill([data-test="password"], "secret_sauce")
+                    THEN web.click([data-test="login-button"])
+                then: web.element([data-test="error"]).visible
+                    AND web.element([data-test="error"]).text CONTAINS "locked out"
+            },
+            invalid_password -> web.element([data-test="error"]).visible,
+            empty_credentials -> web.element([data-test="error"]).visible,
+        ]
+    }
+
+    intent add_items_to_cart {
+        describe: "Add backpack and bike light to cart"
+        type: e2e
+        requires: verify_login
+        given: persona.standard_user AND web.page(/inventory.html)
+        when: web.click([data-test="add-to-cart-sauce-labs-backpack"])
+            THEN web.click([data-test="add-to-cart-sauce-labs-bike-light"])
+        then: web.element([data-test="shopping-cart-badge"]).text == "2"
+    }
+
+    intent complete_checkout {
+        describe: "Complete full checkout flow with two items"
+        type: e2e
+        requires: add_items_to_cart
+        given: persona.standard_user AND web.element([data-test="shopping-cart-badge"]).text == "2"
+        when: web.click([data-test="shopping-cart-link"])
+            THEN web.click([data-test="checkout"])
+            THEN web.fill([data-test="firstName"], "Test")
+            THEN web.fill([data-test="lastName"], "User")
+            THEN web.fill([data-test="postalCode"], "12345")
+            THEN web.click([data-test="continue"])
+            THEN web.click([data-test="finish"])
+        then: web.element([data-test="complete-header"]).text == "Thank you for your order!"
+        constraints {
+            !no_console_errors
+            !latency < 10s
+        }
+    }
+
+    intent verify_checkout_overview {
+        describe: "Verify order summary on checkout overview page"
+        type: e2e
+        requires: add_items_to_cart
+        given: persona.standard_user AND web.page(/checkout-step-two.html)
+        then: web.element([data-test="payment-info-value"]).text CONTAINS "SauceCard"
+            AND web.element([data-test="shipping-info-value"]).text CONTAINS "Free Pony Express"
+            AND web.element([data-test="subtotal-label"]).visible
+            AND web.element([data-test="tax-label"]).visible
+            AND web.element([data-test="total-label"]).visible
+    }
+}

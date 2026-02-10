@@ -1,0 +1,117 @@
+# QTML — Quality Testing Meta Language
+
+**Specification v0.1 (Draft)** | **Status: RFC** | **License: Apache 2.0**
+
+> "Testing has Gherkin for humans. Where's the language for AI agents?"
+
+QTML is an open specification for describing, exchanging, and orchestrating software testing intents between AI agents, human engineers, and automated systems.
+
+QTML is not a test framework. It is a protocol layer — a way for any testing agent, tool, or human to declare *what* needs to be tested and *why*, without prescribing *how*.
+
+## Quick Example
+
+```qtml
+QTML/1.0
+
+contract CheckoutFlow @app("https://staging.shop.com") {
+    context {
+        domain: e-commerce
+        risk: high
+        auth: oauth2
+    }
+
+    persona shopper {
+        auth: email_password
+        attributes {
+            email: "test+{unique}@example.com"
+            password: env(TEST_PASSWORD)
+        }
+    }
+
+    intent add_to_cart {
+        given: persona.shopper AND web.page(/products)
+        when: web.click(product) THEN web.click(button.add_to_cart)
+        then: cart.count == 1
+        constraints {
+            !latency < 2s
+            accessibility: wcag-aa
+        }
+    }
+}
+```
+
+## Installation
+
+```bash
+pip install qtml-lang
+```
+
+## Usage
+
+### Parse a QTML file
+
+```python
+from qtml import parse, validate
+
+contract = parse("path/to/contract.qtml")
+errors = validate(contract)
+
+for intent in contract.intents:
+    print(f"{intent.name}: {intent.type}")
+```
+
+### Generate QTML from Python
+
+```python
+from qtml.generator import QTMLGenerator
+from qtml.models import Contract, Intent, Context
+
+contract = Contract(
+    name="CheckoutFlow",
+    app="https://staging.shop.com",
+    context=Context(domain="e-commerce", risk="high"),
+    intents=[
+        Intent(
+            name="add_to_cart",
+            given="persona.shopper AND web.page(/products)",
+            when="web.click(button.add_to_cart)",
+            then="cart.count == 1",
+        )
+    ],
+)
+
+generator = QTMLGenerator()
+print(generator.generate(contract))
+```
+
+## Project Structure
+
+```
+qtml/
+  spec/
+    QTML-v0.1.md          # Full specification
+  src/qtml/
+    __init__.py            # Public API
+    models.py              # Pydantic data models
+    parser.py              # QTML parser
+    generator.py           # QTML generator
+    validator.py           # Contract validation
+    exceptions.py          # QTML-specific exceptions
+  examples/
+    e-commerce.qtml        # E-commerce checkout example
+    api-testing.qtml       # API testing example
+    saucedemo.qtml         # Saucedemo.com example
+  tests/
+    test_parser.py
+    test_generator.py
+    test_validator.py
+    test_models.py
+```
+
+## Specification
+
+The full QTML v0.1 specification is available at [spec/QTML-v0.1.md](spec/QTML-v0.1.md).
+
+## License
+
+Copyright 2026 QualityMax. Licensed under [Apache License 2.0](LICENSE).
