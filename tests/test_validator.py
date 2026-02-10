@@ -1,12 +1,10 @@
 """Tests for the QTML validator."""
 
 from qtml import (
-    Context,
     Contract,
     Healing,
     Intent,
     QTMLDocument,
-    RiskLevel,
     Variation,
     check_circular_dependencies,
     validate,
@@ -65,16 +63,12 @@ class TestValidatorContract:
         assert any("pascalcase" in e.lower() for e in errors)
 
     def test_contract_missing_app(self):
-        doc = QTMLDocument(
-            contracts=[Contract(name="Test", app="", intents=[Intent(name="test", then="ok")])]
-        )
+        doc = QTMLDocument(contracts=[Contract(name="Test", app="", intents=[Intent(name="test", then="ok")])])
         errors = validate(doc)
         assert any("missing @app" in e.lower() for e in errors)
 
     def test_contract_no_intents(self):
-        doc = QTMLDocument(
-            contracts=[Contract(name="Empty", app="https://example.com", intents=[])]
-        )
+        doc = QTMLDocument(contracts=[Contract(name="Empty", app="https://example.com", intents=[])])
         errors = validate(doc)
         assert any("at least one intent" in e.lower() for e in errors)
 

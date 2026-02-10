@@ -108,6 +108,29 @@ qtml/
     test_models.py
 ```
 
+## Editor Support
+
+### VS Code
+
+A VS Code extension with full syntax highlighting is available in [`editors/vscode/`](editors/vscode/).
+
+To install locally:
+
+```bash
+cd editors/vscode
+npx @vscode/vsce package
+code --install-extension qtml-0.1.0.vsix
+```
+
+### Prism.js (web)
+
+A [Prism.js](https://prismjs.com/) language definition for rendering highlighted QTML in documentation and web apps is available at [`editors/prism/prism-qtml.js`](editors/prism/prism-qtml.js).
+
+```html
+<script src="prism-qtml.js"></script>
+<pre><code class="language-qtml">...</code></pre>
+```
+
 ## Specification
 
 The full QTML v0.1 specification is available at [spec/QTML-v0.1.md](spec/QTML-v0.1.md).

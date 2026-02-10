@@ -2,10 +2,9 @@
 
 import pytest
 
-from qtml import QTMLParser, parse
+from qtml import parse
 from qtml.exceptions import QTMLParseError
 from qtml.models import RiskLevel
-
 
 MINIMAL_CONTRACT = """\
 QTML/1.0
@@ -200,7 +199,7 @@ class TestParserBasic:
 
     def test_parse_missing_version_raises(self):
         with pytest.raises(QTMLParseError, match="Missing QTML version"):
-            parse("contract Foo @app(\"https://x.com\") { intent t { then: ok } }")
+            parse('contract Foo @app("https://x.com") { intent t { then: ok } }')
 
     def test_parse_comments(self):
         doc = parse(WITH_COMMENTS)

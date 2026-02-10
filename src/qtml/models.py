@@ -9,7 +9,6 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-
 # --- Enums ---
 
 
@@ -272,10 +271,7 @@ class Contract(BaseModel):
             {
                 "name": self.name,
                 "app": self.app,
-                "intents": [
-                    {"name": i.name, "given": i.given, "when": i.when, "then": i.then}
-                    for i in self.intents
-                ],
+                "intents": [{"name": i.name, "given": i.given, "when": i.when, "then": i.then} for i in self.intents],
             },
             sort_keys=True,
         )

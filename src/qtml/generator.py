@@ -4,19 +4,16 @@ from __future__ import annotations
 
 from .exceptions import QTMLGeneratorError
 from .models import (
-    Constraint,
     Context,
     Contract,
     Discover,
     Fixture,
     Healing,
-    Import,
     Intent,
     Persona,
     QTMLDocument,
     SecurityConfig,
     Trigger,
-    Variation,
 )
 
 
@@ -280,7 +277,7 @@ class QTMLGenerator:
         if f.data:
             lines.append(f"{i}{i}data: [")
             for item in f.data:
-                entries = ", ".join(f'{k}: {_format_value(v)}' for k, v in item.items())
+                entries = ", ".join(f"{k}: {_format_value(v)}" for k, v in item.items())
                 lines.append(f"{i}{i}{i}{{ {entries} }},")
             lines.append(f"{i}{i}]")
         lines.append(f"{i}}}")
