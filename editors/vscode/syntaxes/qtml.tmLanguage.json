@@ -1,0 +1,284 @@
+{
+    "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+    "name": "QTML",
+    "scopeName": "source.qtml",
+    "patterns": [
+        { "include": "#comments" },
+        { "include": "#version" },
+        { "include": "#annotations" },
+        { "include": "#strings" },
+        { "include": "#import-statement" },
+        { "include": "#control-keywords" },
+        { "include": "#block-keywords" },
+        { "include": "#gherkin-keywords" },
+        { "include": "#expression-operators" },
+        { "include": "#comparison-operators" },
+        { "include": "#mandatory-marker" },
+        { "include": "#intent-types" },
+        { "include": "#enum-values" },
+        { "include": "#domain-prefixes" },
+        { "include": "#builtin-functions" },
+        { "include": "#booleans" },
+        { "include": "#durations" },
+        { "include": "#numbers" },
+        { "include": "#punctuation" }
+    ],
+    "repository": {
+        "comments": {
+            "patterns": [
+                {
+                    "name": "comment.block.qtml",
+                    "begin": "/\\*",
+                    "end": "\\*/"
+                },
+                {
+                    "name": "comment.line.number-sign.qtml",
+                    "match": "#.*$"
+                }
+            ]
+        },
+        "version": {
+            "patterns": [
+                {
+                    "name": "keyword.control.version.qtml",
+                    "match": "\\bQTML/[\\d.]+\\b"
+                },
+                {
+                    "name": "keyword.control.version.qtml",
+                    "match": "\\bQTML-AXP/[\\d.]+\\b"
+                }
+            ]
+        },
+        "annotations": {
+            "patterns": [
+                {
+                    "name": "meta.annotation.qtml",
+                    "match": "(@[a-zA-Z_][a-zA-Z0-9_.]*)(\\()([^)]*)(\\))",
+                    "captures": {
+                        "1": { "name": "entity.name.tag.annotation.qtml" },
+                        "2": { "name": "punctuation.definition.annotation.begin.qtml" },
+                        "3": {
+                            "patterns": [
+                                { "include": "#strings" },
+                                { "include": "#numbers" },
+                                { "include": "#booleans" }
+                            ]
+                        },
+                        "4": { "name": "punctuation.definition.annotation.end.qtml" }
+                    }
+                }
+            ]
+        },
+        "strings": {
+            "patterns": [
+                {
+                    "name": "string.quoted.double.qtml",
+                    "begin": "\"",
+                    "end": "\"",
+                    "patterns": [
+                        {
+                            "name": "constant.character.escape.qtml",
+                            "match": "\\\\."
+                        },
+                        {
+                            "name": "variable.other.interpolation.qtml",
+                            "match": "\\{[a-zA-Z_][a-zA-Z0-9_]*\\}"
+                        }
+                    ]
+                }
+            ]
+        },
+        "import-statement": {
+            "patterns": [
+                {
+                    "match": "\\b(import)\\s+(\"[^\"]*\")\\s+(as)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",
+                    "captures": {
+                        "1": { "name": "keyword.control.import.qtml" },
+                        "2": { "name": "string.quoted.double.qtml" },
+                        "3": { "name": "keyword.control.as.qtml" },
+                        "4": { "name": "entity.name.namespace.qtml" }
+                    }
+                }
+            ]
+        },
+        "control-keywords": {
+            "patterns": [
+                {
+                    "name": "keyword.control.qtml",
+                    "match": "\\b(contract|discover|import|as)\\b"
+                }
+            ]
+        },
+        "block-keywords": {
+            "patterns": [
+                {
+                    "name": "keyword.other.block.qtml",
+                    "match": "\\b(context|persona|fixture|intent|triggers|trigger_context|security|attributes|patterns|healing|network|codegen|agents|state|constraints|variations|risk_overrides|evidence)\\b"
+                }
+            ]
+        },
+        "gherkin-keywords": {
+            "patterns": [
+                {
+                    "name": "keyword.other.gherkin.qtml",
+                    "match": "\\b(given|when|then|describe|requires|type|independent|format|source|data|analyze|depth|output)\\b(?=\\s*:)"
+                }
+            ]
+        },
+        "expression-operators": {
+            "patterns": [
+                {
+                    "name": "keyword.operator.logical.qtml",
+                    "match": "\\b(AND|OR|NOT)\\b"
+                },
+                {
+                    "name": "keyword.operator.sequence.qtml",
+                    "match": "\\b(THEN|WITHIN|ON)\\b"
+                },
+                {
+                    "name": "keyword.operator.match.qtml",
+                    "match": "\\b(CONTAINS|MATCHES|EXISTS)\\b"
+                }
+            ]
+        },
+        "comparison-operators": {
+            "patterns": [
+                {
+                    "name": "keyword.operator.comparison.qtml",
+                    "match": "->|==|!=|<=|>=|<|>"
+                }
+            ]
+        },
+        "mandatory-marker": {
+            "patterns": [
+                {
+                    "name": "keyword.operator.mandatory.qtml",
+                    "match": "^\\s*(!)(?=[a-zA-Z])",
+                    "captures": {
+                        "1": { "name": "keyword.operator.mandatory.qtml" }
+                    }
+                }
+            ]
+        },
+        "intent-types": {
+            "patterns": [
+                {
+                    "name": "support.type.intent.qtml",
+                    "match": "(?<=type:\\s*)\\b(e2e|api|unit|functional|performance|security|accessibility|visual)\\b"
+                }
+            ]
+        },
+        "enum-values": {
+            "patterns": [
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=auth:\\s*)\\b(oauth2|basic|api-key|email_password|sso|none)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=risk:\\s*)\\b(critical|high|medium|low)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=environment:\\s*)\\b(staging|production|local|preview)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=strategy:\\s*)\\b(semantic_retry|locator_repair|ai_suggestion|visual_match|none)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=depth:\\s*)\\b(full|shallow)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=format:\\s*)\\b(json|csv)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=naming:\\s*)\\b(camelCase|snake_case|auto)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=assertions:\\s*)\\b(expect|assert|should)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=accessibility:\\s*)\\b(wcag-aa|wcag-aaa)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=on_heal:\\s*)\\b(log|notify|update_contract)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=on_heal_failure:\\s*)\\b(fail|skip)\\b"
+                },
+                {
+                    "name": "support.constant.enum.qtml",
+                    "match": "(?<=framework_hint:\\s*)\\b(playwright|cypress|selenium|any)\\b"
+                }
+            ]
+        },
+        "domain-prefixes": {
+            "patterns": [
+                {
+                    "name": "entity.name.namespace.qtml",
+                    "match": "\\b(web|api|auth|perf|a11y|sec|visual|mobile|data|persona|cart|order|email|console|inventory|validation|error|message|button|fixture)\\."
+                }
+            ]
+        },
+        "builtin-functions": {
+            "patterns": [
+                {
+                    "name": "support.function.qtml",
+                    "match": "\\b(env|secret|device|targeted|escalate|on_deploy|on_pr|on_schedule|on_codegen|on_request|on_change)\\s*(?=\\()"
+                }
+            ]
+        },
+        "booleans": {
+            "patterns": [
+                {
+                    "name": "constant.language.boolean.qtml",
+                    "match": "\\b(true|false)\\b"
+                }
+            ]
+        },
+        "durations": {
+            "patterns": [
+                {
+                    "name": "constant.numeric.duration.qtml",
+                    "match": "\\b\\d+(\\.\\d+)?(ms|s|m|h)\\b"
+                }
+            ]
+        },
+        "numbers": {
+            "patterns": [
+                {
+                    "name": "constant.numeric.qtml",
+                    "match": "\\b\\d+(\\.\\d+)?(%)?\\b"
+                }
+            ]
+        },
+        "punctuation": {
+            "patterns": [
+                {
+                    "name": "punctuation.definition.block.qtml",
+                    "match": "[{}]"
+                },
+                {
+                    "name": "punctuation.definition.array.qtml",
+                    "match": "[\\[\\]]"
+                },
+                {
+                    "name": "punctuation.definition.parameters.qtml",
+                    "match": "[()]"
+                },
+                {
+                    "name": "punctuation.separator.qtml",
+                    "match": "[,:]"
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,51 @@
+{
+    "name": "qtml",
+    "displayName": "QTML",
+    "description": "Syntax highlighting for QTML (Quality Testing Meta Language)",
+    "version": "0.1.0",
+    "publisher": "qualitymax",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/Quality-Max/qtml"
+    },
+    "engines": {
+        "vscode": "^1.75.0"
+    },
+    "categories": [
+        "Programming Languages"
+    ],
+    "keywords": [
+        "qtml",
+        "testing",
+        "test automation",
+        "ai testing",
+        "quality assurance"
+    ],
+    "contributes": {
+        "languages": [
+            {
+                "id": "qtml",
+                "aliases": [
+                    "QTML",
+                    "qtml"
+                ],
+                "extensions": [
+                    ".qtml"
+                ],
+                "configuration": "./language-configuration.json",
+                "icon": {
+                    "light": "./icon.png",
+                    "dark": "./icon.png"
+                }
+            }
+        ],
+        "grammars": [
+            {
+                "language": "qtml",
+                "scopeName": "source.qtml",
+                "path": "./syntaxes/qtml.tmLanguage.json"
+            }
+        ]
+    }
+}
