@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "QTML — Quality Testing Meta Language. Parser and generator for the QTML specification."
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 authors = [
     { name = "Ruslan Strazhnyk", email = "ruslan@qualitymax.io" },
 ]
