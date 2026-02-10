@@ -30,8 +30,7 @@ from .validator import check_circular_dependencies, validate
 
 QTML_KEYWORDS: dict[str, str] = {
     "contract": (
-        "Defines a test contract — a named collection of intents, personas, "
-        "and context for a target application."
+        "Defines a test contract — a named collection of intents, personas, " "and context for a target application."
     ),
     "discover": "Directs an AI agent to crawl an application and auto-generate test contracts.",
     "import": 'Imports external QTML modules or vocabularies (e.g. `import "web.vocab" as web`).',

@@ -5,13 +5,11 @@ from qtml import (
     Context,
     Contract,
     Discover,
-    Fixture,
     Healing,
     Import,
     Intent,
     Persona,
     QTMLDocument,
-    QTMLGenerator,
     RiskLevel,
     SecurityConfig,
     Trigger,
@@ -21,7 +19,6 @@ from qtml import (
 )
 from qtml.models import (
     DiscoverDepth,
-    HealingStrategy,
     IntentType,
     PersonaAttributes,
     PersonaState,

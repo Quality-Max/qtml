@@ -9,7 +9,6 @@ from typing import Any
 from .exceptions import QTMLParseError
 from .models import (
     Annotation,
-    AuthType,
     Constraint,
     Context,
     Contract,
@@ -17,7 +16,6 @@ from .models import (
     DiscoverDepth,
     Fixture,
     Healing,
-    HealingStrategy,
     Import,
     Intent,
     IntentType,
@@ -40,10 +38,7 @@ _VERSION_RE = re.compile(r"^QTML/(\d+\.\d+)\s*$")
 _IMPORT_RE = re.compile(r'^import\s+"([^"]+)"\s+as\s+(\w+)\s*$')
 _ANNOTATION_RE = re.compile(r"^@(\w[\w.]*)\((.+)\)\s*$")
 _CONTRACT_RE = re.compile(
-    r'^contract\s+(\w+)\s+@app\("([^"]+)"\)'
-    r'(?:\s+@version\("([^"]+)"\))?'
-    r'(?:\s+@tags\((\[.+?\]))?'
-    r"\s*\{"
+    r'^contract\s+(\w+)\s+@app\("([^"]+)"\)' r'(?:\s+@version\("([^"]+)"\))?' r"(?:\s+@tags\((\[.+?\]))?" r"\s*\{"
 )
 _DISCOVER_RE = re.compile(r'^discover\s+@app\("([^"]+)"\)\s*\{')
 _INTENT_RE = re.compile(r"^intent\s+(\w+)\s*\{")

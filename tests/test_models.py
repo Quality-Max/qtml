@@ -6,7 +6,6 @@ from qtml.models import (
     Intent,
     Persona,
     PersonaAttributes,
-    PersonaState,
     QTMLDocument,
     RiskLevel,
 )
@@ -85,9 +84,5 @@ class TestQTMLDocument:
         assert doc.contracts == []
 
     def test_with_contracts(self):
-        doc = QTMLDocument(
-            contracts=[
-                Contract(name="A", app="https://a.com", intents=[Intent(name="t", then="ok")])
-            ]
-        )
+        doc = QTMLDocument(contracts=[Contract(name="A", app="https://a.com", intents=[Intent(name="t", then="ok")])])
         assert len(doc.contracts) == 1
