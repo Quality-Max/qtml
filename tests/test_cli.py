@@ -14,8 +14,7 @@ from qtml.cli import main
 EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 SAUCEDEMO = str(EXAMPLES_DIR / "saucedemo.qtml")
 
-VALID_QTML = textwrap.dedent(
-    """\
+VALID_QTML = textwrap.dedent("""\
     QTML/1.0
 
     contract Minimal @app("https://example.com") {
@@ -24,8 +23,7 @@ VALID_QTML = textwrap.dedent(
             then: page.status(200)
         }
     }
-"""
-)
+""")
 
 INVALID_QTML = "this is not valid QTML at all"
 
@@ -196,16 +194,14 @@ class TestCliLint:
     def test_validation_errors(self, tmp_path, capsys):
         """A file with validation issues should fail lint."""
         # Intent with no given/when/then
-        bad_source = textwrap.dedent(
-            """\
+        bad_source = textwrap.dedent("""\
             QTML/1.0
 
             contract Minimal @app("https://example.com") {
                 intent empty_intent {
                 }
             }
-        """
-        )
+        """)
         p = tmp_path / "bad_lint.qtml"
         p.write_text(bad_source, encoding="utf-8")
         rc = main(["lint", str(p)])

@@ -17,13 +17,11 @@ from qtml.lsp_server import (  # noqa: E402, I001
     _publish_diagnostics,
 )
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-VALID_QTML = textwrap.dedent(
-    """\
+VALID_QTML = textwrap.dedent("""\
     QTML/1.0
 
     contract Minimal @app("https://example.com") {
@@ -32,21 +30,18 @@ VALID_QTML = textwrap.dedent(
             then: page.status(200)
         }
     }
-"""
-)
+""")
 
 PARSE_ERROR_QTML = "this is not valid QTML"
 
-VALIDATION_ERROR_QTML = textwrap.dedent(
-    """\
+VALIDATION_ERROR_QTML = textwrap.dedent("""\
     QTML/1.0
 
     contract Minimal @app("https://example.com") {
         intent EmptyIntent {
         }
     }
-"""
-)
+""")
 
 
 class FakeLS:
