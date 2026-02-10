@@ -1,7 +1,7 @@
 {
     "name": "qtml",
     "displayName": "QTML",
-    "description": "Syntax highlighting for QTML (Quality Testing Meta Language)",
+    "description": "Language support for QTML (Quality Testing Meta Language)",
     "version": "0.1.0",
     "publisher": "qualitymax",
     "license": "Apache-2.0",
@@ -22,6 +22,10 @@
         "ai testing",
         "quality assurance"
     ],
+    "activationEvents": [
+        "onLanguage:qtml"
+    ],
+    "main": "./extension.js",
     "contributes": {
         "languages": [
             {
@@ -46,6 +50,24 @@
                 "scopeName": "source.qtml",
                 "path": "./syntaxes/qtml.tmLanguage.json"
             }
-        ]
+        ],
+        "configuration": {
+            "title": "QTML",
+            "properties": {
+                "qtml.lsp.enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Enable the QTML language server for diagnostics, completion, and formatting."
+                },
+                "qtml.lsp.path": {
+                    "type": "string",
+                    "default": "qtml-lsp",
+                    "description": "Path to the qtml-lsp executable."
+                }
+            }
+        }
+    },
+    "dependencies": {
+        "vscode-languageclient": "^9.0.0"
     }
 }

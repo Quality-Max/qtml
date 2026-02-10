@@ -26,13 +26,19 @@ dependencies = [
     "pydantic>=2.0",
 ]
 
+[project.scripts]
+qtml = "qtml.cli:main"
+qtml-lsp = "qtml.lsp_server:main"
+
 [project.optional-dependencies]
+lsp = ["pygls>=2.0,<3.0"]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "black>=23.0",
     "ruff>=0.1.0",
 ]
+all = ["pygls>=2.0,<3.0"]
 
 [project.urls]
 Homepage = "https://github.com/Quality-Max/qtml"
