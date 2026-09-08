@@ -1616,3 +1616,7 @@ comparator      = "<" | ">" | "<=" | ">=" | "==" | "!=" | "CONTAINS" | "MATCHES"
 QTML is an open specification. Contributions welcome at [github.com/qualitymax/qtml](https://github.com/Quality-Max/qtml)
 
 Copyright 2026 QualityMax. Licensed under Apache License 2.0.
+
+## Implementation compatibility
+
+The draft version and `QTML/1.0` header are distinct from package versions. For package 0.1.1 portable transport, strict negotiation, semantic identity and legacy API limits, see [interchange v1](interchange-v1.md).

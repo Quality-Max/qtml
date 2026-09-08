@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qtml-lang"
-version = "0.1.0"
+version = "0.1.1"
 description = "QTML — Quality Testing Meta Language. Parser and generator for the QTML specification."
 readme = "README.md"
 license = "Apache-2.0"
