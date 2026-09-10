@@ -269,3 +269,99 @@ def test_context_scalar_extensions_are_not_blocks(prefix):
     assert doc.contracts[0].context.extra == {prefix + "_hint": "{}"}
     assert doc.contracts[0].context.domain == "checkout"
     assert decode(encode(doc, transport))[0] == doc
+
+
+EXAMPLES = Path(__file__).parent.parent / "examples"
+
+
+@pytest.mark.parametrize("path", sorted(EXAMPLES.glob("*.qtml")), ids=lambda p: p.name)
+def test_shipped_examples_decode_and_roundtrip_losslessly(path):
+    """The spec's own examples must import through the strict path, not just the legacy one."""
+    doc, transport = decode(path.read_text())
+    restored, metadata = decode(encode(doc, transport))
+    assert restored == doc
+    assert metadata == transport
+
+
+def test_variation_argument_is_preserved_and_semantic():
+    source = (
+        (FIXTURES / "legacy.qtml")
+        .read_text()
+        .replace(
+            "        then: page.status(200)\n",
+            "        then: page.status(200)\n        variations [\n"
+            '            sql_injection("\'; DROP TABLE users; --") -> page.status(422),\n'
+            "            plain -> page.status(400),\n        ]\n",
+        )
+    )
+    doc, _ = decode(source)
+    first, second = doc.contracts[0].intents[0].variations
+    assert first.argument == '"\'; DROP TABLE users; --"'
+    assert second.argument is None
+    assert export_format(encode(doc))["format"] == "qtml-text"
+    assert decode(encode(doc))[0] == doc
+    changed = deepcopy(doc)
+    changed.contracts[0].intents[0].variations[0].argument = '"other"'
+    assert semantic_digest(changed) != semantic_digest(doc)
+
+
+def test_variation_block_continuation_lines_are_kept():
+    source = (
+        (FIXTURES / "legacy.qtml")
+        .read_text()
+        .replace(
+            "        then: page.status(200)\n",
+            "        then: page.status(200)\n        variations [\n            locked {\n"
+            "                when: fill(user)\n                    THEN click(login)\n"
+            '                then: error.visible\n                    AND error.text CONTAINS "locked"\n'
+            "            },\n        ]\n",
+        )
+    )
+    doc, _ = decode(source)
+    variation = doc.contracts[0].intents[0].variations[0]
+    assert variation.when == "fill(user) THEN click(login)"
+    assert variation.then == 'error.visible AND error.text CONTAINS "locked"'
+    assert decode(encode(doc))[0] == doc
+
+
+def test_inline_fixture_rows_are_data_not_prose():
+    source = (
+        (FIXTURES / "legacy.qtml")
+        .read_text()
+        .replace(
+            "    intent check_status {",
+            "    fixture products {\n        format: json\n        source: inline\n        data: [\n"
+            '            { sku: "W-1", name: "Blue, Widget", price: 29.99, stock: 0, active: true },\n'
+            "        ]\n    }\n    intent check_status {",
+        )
+    )
+    doc, _ = decode(source)
+    assert doc.contracts[0].fixtures[0].data == [
+        {"sku": "W-1", "name": "Blue, Widget", "price": 29.99, "stock": 0, "active": True}
+    ]
+    assert decode(encode(doc))[0] == doc
+    with pytest.raises(ValueError):
+        decode(source.replace("stock: 0", "stock: "))
+
+
+def test_multiline_literal_expression_names_the_real_problem():
+    source = (
+        (FIXTURES / "legacy.qtml")
+        .read_text()
+        .replace(
+            "        when: page.reload()\n",
+            '        when: api.post(/users, {\n            name: "Test User"\n        })\n',
+        )
+    )
+    with pytest.raises(ValueError, match="Unbalanced expression at line 6"):
+        decode(source)
+
+
+def test_legacy_parse_reports_parse_errors_through_its_own_exception():
+    from qtml import QTMLParseError, parse
+
+    source = (
+        (FIXTURES / "legacy.qtml").read_text().replace("        when:", "        tags: [can't, other]\n        when:")
+    )
+    with pytest.raises(QTMLParseError):
+        parse(source)

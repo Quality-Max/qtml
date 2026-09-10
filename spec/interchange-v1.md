@@ -1,6 +1,6 @@
-# QTML interchange v1 (package 0.1.1)
+# QTML interchange v1 (package 0.1.2)
 
-The specification draft is `spec/QTML-v0.1.md`; the text header remains `QTML/1.0`. Package version 0.1.1 is an implementation release, not a new language major. The canonical implementation is Quality-Max/qtml. Platform case storage and execution policy belong to consumers.
+The specification draft is `spec/QTML-v0.1.md`; the text header remains `QTML/1.0`. Package version 0.1.2 is an implementation release, not a new language major. The canonical implementation is Quality-Max/qtml. Platform case storage and execution policy belong to consumers.
 
 ## API and transport contract
 
@@ -25,8 +25,8 @@ Use `qtml.interchange.decode(source)` to obtain `(QTMLDocument, transport)` and 
 | Surface | Supported / preserved | Limit |
 | --- | --- | --- |
 | New `interchange.decode/encode` | All modeled document/contract/intent fields, all contracts, Context, constraints, variations, annotations, imports, discovers, personas, fixtures, extensions | Preservation only; no execution, fetching, authorization or security enforcement |
-| Strict legacy text input | Line-oriented modeled blocks, scalar Context extensions, assertions, constraints, expanded variations and argument-free shorthand | Rejects unknown fields/blocks, duplicate singleton fields/blocks, malformed headers/delimiters and unsupported required features |
-| Fields the old text grammar cannot express faithfully | JSON AST transport, including fixture data and nested annotation values | Text inline fixture data and shorthand variation arguments are rejected; use JSON or expanded variation fields |
+| Strict legacy text input | Line-oriented modeled blocks, scalar Context extensions, assertions, constraints, expanded variations (including THEN/AND/OR continuation lines), shorthand variations with their `name(argument)` input kept verbatim, and inline fixture `data: [ … ]` rows | Rejects unknown fields/blocks, duplicate singleton fields/blocks, malformed headers/delimiters and unsupported required features. Every shipped `examples/*.qtml` file decodes and round-trips |
+| Constructs the text grammar cannot express faithfully | JSON AST transport, including nested annotation values | Multi-line expression literals (an object spread over several lines inside `when:`) must continue with THEN/AND/OR lines or use JSON; the spec's `deploy { … }` Context block is not modeled in 0.1.x and is rejected rather than folded into Context scalars |
 | Legacy `qtml.parse/generate`, CLI and bundled editor/LSP | Existing text APIs remain available; quoted comments/delimiters and contract tag parsing corrected | These old APIs are not the strict lossless interchange API. Legacy parser can ignore unknown syntax; generator/formatter can omit unsupported fields. Do not use as an archival roundtrip |
 | Mobile `qtml-mobile/1` | Read through a consumer's existing mobile flow reader | Not a web QTML AST; no implicit cross-profile conversion |
 
@@ -42,6 +42,8 @@ AST list order and expression contents are significant. Whitespace between gramm
 
 ## Consumer/editor integration
 
-Consumers must pin package 0.1.1 or later for this API and retain transport alongside AST fields. Older consumers remain text-only; negotiate before sending JSON. Preserve unknown optional extensions, reject unknown required features, and keep execution support distinct from storage support. Editors may use returned line errors when present but must not fabricate column ranges or assume complete source maps. Model-assisted generation is an application concern, not a deterministic compiler supplied by this package.
+Consumers must pin package 0.1.2 or later for this API and retain transport alongside AST fields. Older consumers remain text-only; negotiate before sending JSON. Preserve unknown optional extensions, reject unknown required features, and keep execution support distinct from storage support. Editors may use returned line errors when present but must not fabricate column ranges or assume complete source maps. Model-assisted generation is an application concern, not a deterministic compiler supplied by this package.
 
-The versioned corpus in `tests/fixtures/v1` and `tests/test_interchange.py` covers legacy/multicontract/Context/constraints/variations/extensions, malformed negotiation, digest mutation and legacy lookup. Consumers must additionally test their real persistence boundaries.
+Legacy `qtml.parse` reports every syntax failure as `QTMLParseError` (never a bare `ValueError`), which is what the CLI and LSP catch.
+
+The versioned corpus in `tests/fixtures/v1`, the shipped `examples/`, and `tests/test_interchange.py` covers legacy/multicontract/Context/constraints/variations/extensions, malformed negotiation, digest mutation and legacy lookup. Consumers must additionally test their real persistence boundaries.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -587,14 +588,14 @@ def _split_params(s: str) -> list[str]:
             stack.append(ch)
         elif ch in ")]}":
             if not stack or {")": "(", "]": "[", "}": "{"}[ch] != stack.pop():
-                raise ValueError("Mismatched parameter delimiter")
+                raise QTMLParseError("Mismatched parameter delimiter")
         elif ch == "," and not stack:
             parts.append("".join(current))
             current = []
             continue
         current.append(ch)
     if quote or stack:
-        raise ValueError("Unclosed parameter quote or delimiter")
+        raise QTMLParseError("Unclosed parameter quote or delimiter")
     if "".join(current).strip():
         parts.append("".join(current))
     return parts
@@ -703,8 +704,23 @@ def _parse_fixture(name: str, lines: list[str]) -> Fixture:
     file_path = None
     url = None
 
-    for line in lines:
+    i = 0
+    while i < len(lines):
+        line = lines[i]
         kv = _KEY_VALUE_RE.match(line)
+        if kv and kv.group(1) == "data" and kv.group(2).strip().startswith("["):
+            # Inline rows are the fixture's test data; drop nothing.
+            depth = 0
+            collected = []
+            for j in range(i, len(lines)):
+                collected.append(lines[j] if j > i else kv.group(2).strip())
+                depth += _delimiter_delta(lines[j] if j > i else kv.group(2), "[{", "]}")
+                if depth <= 0:
+                    break
+            data = _parse_fixture_data(" ".join(collected))
+            i = j + 1
+            continue
+        i += 1
         if kv:
             key, val = kv.group(1), kv.group(2).strip().strip('"')
             if key == "format":
@@ -720,6 +736,28 @@ def _parse_fixture(name: str, lines: list[str]) -> Fixture:
                     source = val
 
     return Fixture(name=name, format=fmt, source=source, data=data, file_path=file_path, url=url)
+
+
+_FIXTURE_TOKEN_RE = re.compile(r'"(?:\\.|[^"\\])*"|([A-Za-z_]\w*)(\s*):|,(\s*[\]}])')
+
+
+def _parse_fixture_data(text: str) -> list[dict]:
+    """Convert QTML inline fixture rows (bare keys, trailing commas) to JSON rows."""
+
+    def normalise(m: re.Match) -> str:
+        if m.group(1) is not None:
+            return f'"{m.group(1)}"{m.group(2)}:'
+        if m.group(3) is not None:
+            return m.group(3)
+        return m.group(0)
+
+    try:
+        rows = json.loads(_FIXTURE_TOKEN_RE.sub(normalise, text))
+    except ValueError:
+        raise QTMLParseError("Malformed inline fixture data") from None
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise QTMLParseError("Inline fixture data must be a list of objects")
+    return rows
 
 
 def _parse_intent(name: str, lines: list[str]) -> Intent:
@@ -864,26 +902,29 @@ def _parse_variations(lines: list[str]) -> list[Variation]:
             end = _find_block_end(lines, i)
             var_lines = lines[i + 1 : end]
             given = when = then = None
-            for vl in var_lines:
-                vkv = _KEY_VALUE_RE.match(vl.strip())
-                if vkv:
-                    k, v = vkv.group(1), vkv.group(2).strip()
-                    if k == "given":
-                        given = v
-                    elif k == "when":
-                        when = v
-                    elif k == "then":
-                        then = v
+            var_lines = [vl.strip() for vl in var_lines]
+            for j, vl in enumerate(var_lines):
+                vkv = _KEY_VALUE_RE.match(vl)
+                if vkv and vkv.group(1) in ("given", "when", "then"):
+                    # Continuation lines (THEN / AND / OR) belong to the preceding field.
+                    value = _collect_multiline_expr(var_lines, j, vkv.group(1))
+                    if vkv.group(1) == "given":
+                        given = value
+                    elif vkv.group(1) == "when":
+                        when = value
+                    else:
+                        then = value
             variations.append(Variation(name=var_name, given=given, when=when, then=then))
             i = end + 1
             continue
 
         # Shorthand form: name -> expression  or  name("arg") -> expression
-        arrow_m = re.match(r'^(\w+)(?:\("([^"]*)"\))?\s*->\s*(.+)$', line)
+        arrow_m = re.match(r"^(\w+)(?:\((.*?)\))?\s*->\s*(.+)$", line)
         if arrow_m:
             var_name = arrow_m.group(1)
             expression = arrow_m.group(3).strip()
-            variations.append(Variation(name=var_name, expression=expression))
+            # The argument is the variation's input data; keep it verbatim.
+            variations.append(Variation(name=var_name, argument=arrow_m.group(2), expression=expression))
             i += 1
             continue
 

@@ -107,7 +107,7 @@ def _check_text(source: str):
         },
         "healing": {"strategy", "max_attempts", "confidence_threshold", "on_heal", "on_heal_failure", "report_heals"},
         "persona": {"auth", "extends"},
-        "fixture": {"format", "source"},
+        "fixture": {"format", "source", "data"},
         "discover": {"depth", "analyze", "default_risk", "output", "output_path"},
     }
     children = {
@@ -121,7 +121,7 @@ def _check_text(source: str):
     }
     # The text grammar is deliberately line-oriented. Strip comments using the
     # parser itself so validation and parsing agree on the accepted source.
-    from qtml.parser import QTMLParser
+    from qtml.parser import QTMLParser, _delimiter_delta
 
     reader = QTMLParser()
     reader._lines = source.splitlines()
@@ -134,6 +134,7 @@ def _check_text(source: str):
     stack = ["document"]
     seen = [set()]
     closers = [None]
+    data_depth = []
     version_seen = False
     continuation = False
     for number, raw in enumerate(cleaned, 1):
@@ -141,7 +142,18 @@ def _check_text(source: str):
         if not line:
             continue
         scope = stack[-1]
-        is_continuation = scope == "intent" and line.startswith(("THEN ", "AND ", "OR "))
+        if scope == "data":
+            # Inline fixture rows: the parser converts and validates them as JSON.
+            data_depth[-1] += _delimiter_delta(line, "[{", "]}")
+            if data_depth[-1] < 0:
+                stack.pop()
+                seen.pop()
+                closers.pop()
+                data_depth.pop()
+                if line.rstrip(",") != "]":
+                    raise ValueError(f"Mismatched delimiter at line {number}")
+            continue
+        is_continuation = scope in {"intent", "variation"} and line.startswith(("THEN ", "AND ", "OR "))
         if is_continuation:
             if not continuation:
                 raise ValueError(f"Orphan expression continuation at line {number}")
@@ -170,14 +182,12 @@ def _check_text(source: str):
                 raise ValueError(f"Malformed annotation at line {number}")
             continue
         if scope == "constraints":
-            from qtml.parser import _delimiter_delta
-
             if _delimiter_delta(line, "{", "}") or _delimiter_delta(line, "[", "]"):
                 raise ValueError(f"Unbalanced expression at line {number}")
             continue
-        if scope == "variations" and re.fullmatch(r"\w+(?:\(.*\))?\s*->\s*.+", line):
-            if re.match(r"\w+\(", line):
-                raise ValueError(f"Variation arguments are unsupported at line {number}; use expanded given/when/then")
+        if scope == "variations" and re.fullmatch(r"\w+(?:\(.*?\))?\s*->\s*.+,?", line):
+            if _delimiter_delta(line, "(", ")"):
+                raise ValueError(f"Unbalanced variation argument at line {number}")
             continue
         block = re.match(r"^(\w+)(?:\s+.*)?[\{\[]$", line)
         if block:
@@ -208,13 +218,30 @@ def _check_text(source: str):
             closers.append("]" if line.endswith("[") else "}")
             continue
         kv = re.match(r"^(\w[\w.]*)\s*:\s*(.+)$", line)
+        if kv and scope == "fixture" and kv.group(1) == "data":
+            if kv.group(2).strip() != "[":
+                raise ValueError(f"Inline fixture data must open with a bare '[' at line {number}")
+            if "data" in seen[-1]:
+                raise ValueError(f"Duplicate field at line {number}")
+            seen[-1].add("data")
+            stack.append("data")
+            seen.append(set())
+            closers.append("]")
+            data_depth.append(0)
+            continue
         if kv:
             key, val = kv.groups()
+            if scope in {"intent", "variation"} and key in {"given", "when", "then"}:
+                if _delimiter_delta(val, "([{", ")]}") != 0:
+                    raise ValueError(
+                        f"Unbalanced expression at line {number}; text expressions continue only with THEN/AND/OR "
+                        "lines, use JSON transport for multi-line literals"
+                    )
             if val.startswith('"') and not re.fullmatch(r'"(?:\\.|[^"\\])*"', val):
                 raise ValueError(f"Malformed quoted value at line {number}")
             if scope == "discover" and key == "depth" and "(" in val:
                 raise ValueError(f"Targeted discovery arguments are unsupported at line {number}; use JSON extensions")
-            continuation = scope == "intent" and key in {"given", "when", "then"}
+            continuation = scope in {"intent", "variation"} and key in {"given", "when", "then"}
             if scope not in {"context", "attributes", "state", "agents", "risk_overrides"} and key not in fields.get(
                 scope, set()
             ):
@@ -263,7 +290,11 @@ def _check_text(source: str):
             if not match:
                 raise ValueError(f"Malformed trigger at line {number}")
             names = set()
-            for param in _split_params(match.group(1)):
+            try:
+                params = _split_params(match.group(1))
+            except Exception:
+                raise ValueError(f"Malformed trigger at line {number}") from None
+            for param in params:
                 pair = re.fullmatch(r"\s*(\w+)\s*:\s*(.+)", param)
                 if not pair or pair.group(1) in names:
                     raise ValueError(f"Invalid or duplicate trigger parameter at line {number}")

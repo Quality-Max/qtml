@@ -332,7 +332,8 @@ class QTMLGenerator:
                         lines.append(f"{i}{i}{i}{i}then: {v.then}")
                     lines.append(f"{i}{i}{i}}},")
                 elif v.expression:
-                    lines.append(f"{i}{i}{i}{v.name} -> {v.expression},")
+                    head = f"{v.name}({v.argument})" if v.argument is not None else v.name
+                    lines.append(f"{i}{i}{i}{head} -> {v.expression},")
             lines.append(f"{i}{i}]")
 
         # Healing
