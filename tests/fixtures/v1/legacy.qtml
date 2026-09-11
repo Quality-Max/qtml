@@ -1,0 +1,9 @@
+QTML/1.0
+
+contract Legacy @app("https://example.com") {
+    intent check_status {
+        given: web.page(/)
+        when: page.reload()
+        then: page.status(200)
+    }
+}

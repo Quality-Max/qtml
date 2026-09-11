@@ -1,0 +1,51 @@
+QTML/1.0
+# A fixture with no live credentials.
+@owner("sample-team")
+contract First @app("https://example.com") @tags([smoke]) {
+    context {
+        domain: commerce
+        auth: none
+        risk: high
+        locale: [en, fr]
+        feature_flags: [cart: true]
+        network {
+            type: public
+        }
+        custom_hint: "sample"
+    }
+    intent verify_total {
+        describe: "Check the cart total"
+        type: e2e
+        given: cart.empty()
+        when: cart.add("item")
+        then: total.equals(10)
+        constraints {
+            ! total.currency(USD)
+            response.time < 2000
+        }
+        variations [
+            discount -> total.equals(8)
+            empty {
+                given: cart.empty()
+                when: cart.refresh()
+                then: total.equals(0)
+            }
+        ]
+        healing {
+            max_attempts: 2
+        }
+    }
+    intent verify_badge {
+        given: cart.empty()
+        then: badge.equals(0)
+    }
+}
+contract Second @app("https://example.org") {
+    context {
+        risk: low
+    }
+    intent check_status {
+        given: web.page(/)
+        then: page.status(200)
+    }
+}

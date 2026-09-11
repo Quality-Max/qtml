@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -38,7 +39,7 @@ _VERSION_RE = re.compile(r"^QTML/(\d+\.\d+)\s*$")
 _IMPORT_RE = re.compile(r'^import\s+"([^"]+)"\s+as\s+(\w+)\s*$')
 _ANNOTATION_RE = re.compile(r"^@(\w[\w.]*)\((.+)\)\s*$")
 _CONTRACT_RE = re.compile(
-    r'^contract\s+(\w+)\s+@app\("([^"]+)"\)' r'(?:\s+@version\("([^"]+)"\))?' r"(?:\s+@tags\((\[.+?\]))?" r"\s*\{"
+    r'^contract\s+(\w+)\s+@app\("([^"]+)"\)' r'(?:\s+@version\("([^"]+)"\))?' r"(?:\s+@tags\((\[.*?\])\))?" r"\s*\{"
 )
 _DISCOVER_RE = re.compile(r'^discover\s+@app\("([^"]+)"\)\s*\{')
 _INTENT_RE = re.compile(r"^intent\s+(\w+)\s*\{")
@@ -139,24 +140,41 @@ class QTMLParser:
 
         line = self._lines[self._pos]
 
-        # Handle block comments
-        if self._in_block_comment:
-            if _BLOCK_COMMENT_END.search(line):
-                self._in_block_comment = False
-                line = _BLOCK_COMMENT_END.split(line, 1)[1]
-            else:
-                return None
-
-        if _BLOCK_COMMENT_START.search(line):
-            if not _BLOCK_COMMENT_END.search(line):
+        result = []
+        quote = None
+        escaped = False
+        index = 0
+        while index < len(line):
+            char = line[index]
+            if self._in_block_comment:
+                if line[index : index + 2] == "*/":
+                    self._in_block_comment = False
+                    index += 2
+                else:
+                    index += 1
+                continue
+            if quote:
+                result.append(char)
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == quote:
+                    quote = None
+            elif char in {"'", '"'}:
+                quote = char
+                result.append(char)
+            elif char == "#":
+                break
+            elif line[index : index + 2] == "/*":
                 self._in_block_comment = True
-                line = _BLOCK_COMMENT_START.split(line, 1)[0]
+                index += 2
+                continue
             else:
-                line = _BLOCK_COMMENT_START.split(line, 1)[0] + _BLOCK_COMMENT_END.split(line, 1)[1]
-
-        # Strip line comments
-        line = _COMMENT_RE.sub("", line).strip()
-        return line if line else None
+                result.append(char)
+            index += 1
+        stripped = "".join(result).strip()
+        return stripped or None
 
     def _collect_block(self) -> list[str]:
         """Collect all lines within a brace-delimited block, handling nesting."""
@@ -165,16 +183,13 @@ class QTMLParser:
         lines: list[str] = []
 
         while self._pos < len(self._lines):
-            raw = self._lines[self._pos]
-            stripped = _COMMENT_RE.sub("", raw).strip()
-
-            depth += stripped.count("{") - stripped.count("}")
+            line = self._current_line()
+            depth += _delimiter_delta(line or "", "{", "}")
 
             if depth <= 0:
                 self._pos += 1
                 break
 
-            line = self._current_line()
             if line:
                 lines.append(line)
             self._pos += 1
@@ -337,12 +352,18 @@ class QTMLParser:
 # --- Helper parsing functions ---
 
 
+def _delimiter_delta(line: str, opening: str, closing: str) -> int:
+    # Delimiters in quoted selectors/assertions are literal text.
+    unquoted = re.sub(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", "", line)
+    return sum(unquoted.count(c) for c in opening) - sum(unquoted.count(c) for c in closing)
+
+
 def _find_block_end(lines: list[str], start: int) -> int:
     """Find the matching closing brace for a block starting at `start`."""
     depth = 0
     for i in range(start, len(lines)):
         line = lines[i]
-        depth += line.count("{") - line.count("}")
+        depth += _delimiter_delta(line, "{", "}")
         if depth <= 0:
             return i
     return len(lines) - 1
@@ -367,8 +388,14 @@ def _parse_list(raw: str) -> list[str]:
         raw = raw[:-1]
     if raw.endswith(")"):
         raw = raw[:-1]
-    items = [item.strip().strip('"').strip("'") for item in raw.split(",")]
-    return [item for item in items if item]
+    items = []
+    for item in _split_params(raw):
+        item = item.strip()
+        if len(item) >= 2 and item[0] in ('"', "'") and item[-1] == item[0]:
+            items.append(item[1:-1])
+        elif item:
+            items.append(item)
+    return items
 
 
 def _parse_context(lines: list[str]) -> Context:
@@ -378,25 +405,25 @@ def _parse_context(lines: list[str]) -> Context:
     while i < len(lines):
         line = lines[i]
 
-        if line.startswith("patterns") and "{" in line:
+        if re.fullmatch(r"patterns\s*\{", line):
             end = _find_block_end(lines, i)
             ctx.patterns = _parse_patterns(lines[i + 1 : end])
             i = end + 1
             continue
 
-        if line.startswith("network") and "{" in line:
+        if re.fullmatch(r"network\s*\{", line):
             end = _find_block_end(lines, i)
             ctx.network = _parse_network(lines[i + 1 : end])
             i = end + 1
             continue
 
-        if line.startswith("codegen") and "{" in line:
+        if re.fullmatch(r"codegen\s*\{", line):
             end = _find_block_end(lines, i)
             ctx.codegen = _parse_codegen(lines[i + 1 : end])
             i = end + 1
             continue
 
-        if line.startswith("agents") and "{" in line:
+        if re.fullmatch(r"agents\s*\{", line):
             end = _find_block_end(lines, i)
             # agents block stored in extra
             agents = {}
@@ -540,24 +567,37 @@ def _parse_triggers(lines: list[str]) -> list[Trigger]:
 
 
 def _split_params(s: str) -> list[str]:
-    """Split parameter string respecting brackets."""
-    parts = []
-    depth = 0
-    current = ""
+    """Split parameters while preserving quoted commas and nested delimiters."""
+    parts, current = [], []
+    stack = []
+    quote = None
+    escaped = False
     for ch in s:
-        if ch in ("(", "[", "{"):
-            depth += 1
-            current += ch
-        elif ch in (")", "]", "}"):
-            depth -= 1
-            current += ch
-        elif ch == "," and depth == 0:
-            parts.append(current)
-            current = ""
-        else:
-            current += ch
-    if current.strip():
-        parts.append(current)
+        if quote:
+            current.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == quote:
+                quote = None
+            continue
+        if ch in ('"', "'"):
+            quote = ch
+        elif ch in "([{":
+            stack.append(ch)
+        elif ch in ")]}":
+            if not stack or {")": "(", "]": "[", "}": "{"}[ch] != stack.pop():
+                raise QTMLParseError("Mismatched parameter delimiter")
+        elif ch == "," and not stack:
+            parts.append("".join(current))
+            current = []
+            continue
+        current.append(ch)
+    if quote or stack:
+        raise QTMLParseError("Unclosed parameter quote or delimiter")
+    if "".join(current).strip():
+        parts.append("".join(current))
     return parts
 
 
@@ -664,8 +704,23 @@ def _parse_fixture(name: str, lines: list[str]) -> Fixture:
     file_path = None
     url = None
 
-    for line in lines:
+    i = 0
+    while i < len(lines):
+        line = lines[i]
         kv = _KEY_VALUE_RE.match(line)
+        if kv and kv.group(1) == "data" and kv.group(2).strip().startswith("["):
+            # Inline rows are the fixture's test data; drop nothing.
+            depth = 0
+            collected = []
+            for j in range(i, len(lines)):
+                collected.append(lines[j] if j > i else kv.group(2).strip())
+                depth += _delimiter_delta(lines[j] if j > i else kv.group(2), "[{", "]}")
+                if depth <= 0:
+                    break
+            data = _parse_fixture_data(" ".join(collected))
+            i = j + 1
+            continue
+        i += 1
         if kv:
             key, val = kv.group(1), kv.group(2).strip().strip('"')
             if key == "format":
@@ -681,6 +736,28 @@ def _parse_fixture(name: str, lines: list[str]) -> Fixture:
                     source = val
 
     return Fixture(name=name, format=fmt, source=source, data=data, file_path=file_path, url=url)
+
+
+_FIXTURE_TOKEN_RE = re.compile(r'"(?:\\.|[^"\\])*"|([A-Za-z_]\w*)(\s*):|,(\s*[\]}])')
+
+
+def _parse_fixture_data(text: str) -> list[dict]:
+    """Convert QTML inline fixture rows (bare keys, trailing commas) to JSON rows."""
+
+    def normalise(m: re.Match) -> str:
+        if m.group(1) is not None:
+            return f'"{m.group(1)}"{m.group(2)}:'
+        if m.group(3) is not None:
+            return m.group(3)
+        return m.group(0)
+
+    try:
+        rows = json.loads(_FIXTURE_TOKEN_RE.sub(normalise, text))
+    except ValueError:
+        raise QTMLParseError("Malformed inline fixture data") from None
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise QTMLParseError("Inline fixture data must be a list of objects")
+    return rows
 
 
 def _parse_intent(name: str, lines: list[str]) -> Intent:
@@ -802,7 +879,7 @@ def _find_variations_end(lines: list[str], start: int) -> int:
     depth = 0
     for i in range(start, len(lines)):
         line = lines[i]
-        depth += line.count("[") + line.count("{") - line.count("]") - line.count("}")
+        depth += _delimiter_delta(line, "[{", "]}")
         if depth <= 0:
             return i
     return len(lines) - 1
@@ -825,26 +902,29 @@ def _parse_variations(lines: list[str]) -> list[Variation]:
             end = _find_block_end(lines, i)
             var_lines = lines[i + 1 : end]
             given = when = then = None
-            for vl in var_lines:
-                vkv = _KEY_VALUE_RE.match(vl.strip())
-                if vkv:
-                    k, v = vkv.group(1), vkv.group(2).strip()
-                    if k == "given":
-                        given = v
-                    elif k == "when":
-                        when = v
-                    elif k == "then":
-                        then = v
+            var_lines = [vl.strip() for vl in var_lines]
+            for j, vl in enumerate(var_lines):
+                vkv = _KEY_VALUE_RE.match(vl)
+                if vkv and vkv.group(1) in ("given", "when", "then"):
+                    # Continuation lines (THEN / AND / OR) belong to the preceding field.
+                    value = _collect_multiline_expr(var_lines, j, vkv.group(1))
+                    if vkv.group(1) == "given":
+                        given = value
+                    elif vkv.group(1) == "when":
+                        when = value
+                    else:
+                        then = value
             variations.append(Variation(name=var_name, given=given, when=when, then=then))
             i = end + 1
             continue
 
         # Shorthand form: name -> expression  or  name("arg") -> expression
-        arrow_m = re.match(r'^(\w+)(?:\("([^"]*)"\))?\s*->\s*(.+)$', line)
+        arrow_m = re.match(r"^(\w+)(?:\((.*?)\))?\s*->\s*(.+)$", line)
         if arrow_m:
             var_name = arrow_m.group(1)
             expression = arrow_m.group(3).strip()
-            variations.append(Variation(name=var_name, expression=expression))
+            # The argument is the variation's input data; keep it verbatim.
+            variations.append(Variation(name=var_name, argument=arrow_m.group(2), expression=expression))
             i += 1
             continue
 

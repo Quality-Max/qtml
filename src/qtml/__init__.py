@@ -26,7 +26,7 @@ from .models import (
 from .parser import QTMLParser, parse
 from .validator import check_circular_dependencies, validate
 
-__version__ = "0.1.0"
+__version__ = "0.1.2"
 
 __all__ = [
     # Parser

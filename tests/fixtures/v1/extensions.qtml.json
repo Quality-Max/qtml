@@ -1,0 +1,48 @@
+{
+  "schema": "qtml-interchange/1",
+  "profile": "qtml/1.0",
+  "required_features": [
+    "context"
+  ],
+  "extensions": {
+    "vendor.example": {
+      "note": "retained only"
+    }
+  },
+  "document": {
+    "version": "1.0",
+    "imports": null,
+    "annotations": null,
+    "contracts": [
+      {
+        "name": "Legacy",
+        "app": "https://example.com",
+        "version": null,
+        "tags": null,
+        "annotations": null,
+        "context": null,
+        "triggers": null,
+        "security": null,
+        "personas": null,
+        "fixtures": null,
+        "intents": [
+          {
+            "name": "check_status",
+            "describe": null,
+            "type": null,
+            "given": "web.page(/)",
+            "when": "page.reload()",
+            "then": "page.status(200)",
+            "requires": null,
+            "independent": false,
+            "constraints": null,
+            "variations": null,
+            "healing": null,
+            "tags": null
+          }
+        ]
+      }
+    ],
+    "discovers": null
+  }
+}

@@ -168,6 +168,7 @@ class Variation(BaseModel):
     """An alternative scenario for an intent."""
 
     name: str
+    argument: str | None = None  # shorthand input, verbatim text inside name(...)
     expression: str | None = None  # shorthand: name -> expression
     given: str | None = None
     when: str | None = None

@@ -138,3 +138,7 @@ The full QTML v0.1 specification is available at [spec/QTML-v0.1.md](spec/QTML-v
 ## License
 
 Copyright 2026 QualityMax. Licensed under [Apache License 2.0](LICENSE).
+
+## Lossless interchange (0.1.2)
+
+For portable import/export, use `qtml.interchange.decode/encode` and versioned semantic identity. See [interchange v1 and compatibility limits](spec/interchange-v1.md). The legacy parser/generator/CLI APIs retain their text-only compatibility behavior.
