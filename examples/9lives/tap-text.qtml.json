@@ -1,0 +1,16 @@
+{
+  "schema": "qtml-interchange/1",
+  "profile": "qtml/1.0",
+  "document": {
+    "contracts": [{
+      "name": "Transfers",
+      "app": "finance",
+      "intents": [{
+        "name": "Confirm",
+        "when": "tap id=send",
+        "then": "text id=receipt sha256=9d8c10b657d05848fd0a15c993b7d2953b48cc68ef14b522bd0482fb2d7af04a",
+        "healing": {"strategy": "locator_repair", "max_attempts": 1}
+      }]
+    }]
+  }
+}

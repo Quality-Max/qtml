@@ -1,0 +1,16 @@
+{
+  "schema": "qtml-interchange/1",
+  "profile": "qtml/1.0",
+  "document": {
+    "contracts": [{
+      "name": "Transfers",
+      "app": "finance",
+      "intents": [{
+        "name": "Confirm",
+        "when": "tap id=send",
+        "then": "checked id=confirmed",
+        "healing": {"strategy": "locator_repair", "max_attempts": 1}
+      }]
+    }]
+  }
+}

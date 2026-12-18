@@ -1,144 +1,81 @@
-# QTML — Quality Testing Meta Language
+# QTML · Quality Testing Meta Language
 
-**Specification v0.1 (Draft)** | **Status: RFC** | **License: Apache 2.0**
+QTML describes what a test must establish and which repairs it may attempt.
+This repository contains the language draft, a Python parser and generator,
+a validator, editor support, and a versioned interchange format.
 
-> "Testing has Gherkin for humans. Where's the language for AI agents?"
+Consider two records with identical **Edit** buttons. A test opens record B
+and checks that an editor appeared. It passes, even though the requirement
+was to edit A. How can a repair tool tell the difference?
 
-QTML is an open specification for describing, exchanging, and orchestrating software testing intents between AI agents, human engineers, and automated systems.
+[Research history](HISTORY.md) · [Interchange v1](spec/interchange-v1.md) ·
+[Language draft](spec/QTML-v0.1.md) · [Contributing](CONTRIBUTING.md)
 
-QTML is not a test framework. It is a protocol layer — a way for any testing agent, tool, or human to declare *what* needs to be tested and *why*, without prescribing *how*.
+## Try a contract
 
-## Quick Example
+From a checkout, install the package in a virtual environment.
 
-```qtml
-QTML/1.0
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+qtml validate examples/saucedemo.qtml
+```
 
-contract CheckoutFlow @app("https://staging.shop.com") {
-    context {
-        domain: e-commerce
-        risk: high
-        auth: oauth2
-    }
+The [record example](examples/9lives/open.qtml.json) declares the following
+intent inside a QTML interchange document.
 
-    persona shopper {
-        auth: email_password
-        attributes {
-            email: "test+{unique}@example.com"
-            password: env(TEST_PASSWORD)
-        }
-    }
-
-    intent add_to_cart {
-        given: persona.shopper AND web.page(/products)
-        when: web.click(product) THEN web.click(button.add_to_cart)
-        then: cart.count == 1
-        constraints {
-            !latency < 2s
-            accessibility: wcag-aa
-        }
-    }
+```json
+{
+  "name": "Open",
+  "when": "click id=edit-a",
+  "then": "appears id=editor-a",
+  "healing": {"strategy": "locator_repair", "max_attempts": 1}
 }
 ```
 
-## Installation
-
-```bash
-pip install qtml-lang
-```
-
-## Usage
-
-### Parse a QTML file
+A reviewer can pin the identity of this document. Try weakening its outcome
+and compare the identities.
 
 ```python
-from qtml import parse, validate
+from pathlib import Path
+from qtml.interchange import decode, identities
 
-contract = parse("path/to/contract.qtml")
-errors = validate(contract)
+source = Path("examples/9lives/open.qtml.json").read_text(encoding="utf-8")
+document, transport = decode(source)
+before = identities(document, transport)["semantic_digest"]
+print(before)
 
-for intent in contract.intents:
-    print(f"{intent.name}: {intent.type}")
+document.contracts[0].intents[0].then = "appears id=editor"
+after = identities(document, transport)["semantic_digest"]
+assert before != after
 ```
 
-### Generate QTML from Python
+An unchanged digest still permits a broken implementation to open B.
+A runner needs evidence of the actual target and outcome to reject that
+repair. The [three experimental 9lives examples](examples/9lives/README.md)
+show how one consumer interprets the strings in `when` and `then`.
 
-```python
-from qtml.generator import QTMLGenerator
-from qtml.models import Contract, Intent, Context
+## Choose an interface
 
-contract = Contract(
-    name="CheckoutFlow",
-    app="https://staging.shop.com",
-    context=Context(domain="e-commerce", risk="high"),
-    intents=[
-        Intent(
-            name="add_to_cart",
-            given="persona.shopper AND web.page(/products)",
-            when="web.click(button.add_to_cart)",
-            then="cart.count == 1",
-        )
-    ],
-)
+| Task | Interface |
+| --- | --- |
+| Read or format a text file | `qtml validate`, `qtml parse`, `qtml format`, `qtml lint` |
+| Exchange contracts without dropping modeled fields | `qtml.interchange.decode` and `encode`, retaining transport metadata |
+| Compare a contract with a reviewed version | `identities(document, transport)["semantic_digest"]` |
+| Check a product’s behavior | A runner with an explicit interpretation of the required predicates |
 
-generator = QTMLGenerator()
-print(generator.generate(contract))
-```
+The [v0.1 draft](spec/QTML-v0.1.md) includes proposed features. The
+`QTML/1.0` text header, `qtml-interchange/1` envelope and Python package
+version have separate meanings. See the [compatibility matrix](spec/interchange-v1.md#compatibility-matrix)
+before choosing a transport. Legacy hashes omit some fields.
 
-## Project Structure
+## Editor support
 
-```
-qtml/
-  spec/
-    QTML-v0.1.md          # Full specification
-  src/qtml/
-    __init__.py            # Public API
-    models.py              # Pydantic data models
-    parser.py              # QTML parser
-    generator.py           # QTML generator
-    validator.py           # Contract validation
-    exceptions.py          # QTML-specific exceptions
-  examples/
-    e-commerce.qtml        # E-commerce checkout example
-    api-testing.qtml       # API testing example
-    saucedemo.qtml         # Saucedemo.com example
-  tests/
-    test_parser.py
-    test_generator.py
-    test_validator.py
-    test_models.py
-```
-
-## Editor Support
-
-### VS Code
-
-A VS Code extension with full syntax highlighting is available in [`editors/vscode/`](editors/vscode/).
-
-To install locally:
-
-```bash
-cd editors/vscode
-npx @vscode/vsce package
-code --install-extension qtml-0.1.0.vsix
-```
-
-### Prism.js (web)
-
-A [Prism.js](https://prismjs.com/) language definition for rendering highlighted QTML in documentation and web apps is available at [`editors/prism/prism-qtml.js`](editors/prism/prism-qtml.js).
-
-```html
-<script src="prism-qtml.js"></script>
-<pre><code class="language-qtml">...</code></pre>
-```
-
-## Specification
-
-The full QTML v0.1 specification is available at [spec/QTML-v0.1.md](spec/QTML-v0.1.md).
+Install the optional language server with `python -m pip install '.[lsp]'`.
+See the [VS Code extension](editors/vscode/README.md) and
+[Prism grammar](editors/prism/prism-qtml.js).
 
 ## License
 
-Copyright 2026 QualityMax. Licensed under [Apache License 2.0](LICENSE).
-
-## Lossless interchange (0.1.2)
-
-For portable import/export, use `qtml.interchange.decode/encode` and versioned semantic identity. See [interchange v1 and compatibility limits](spec/interchange-v1.md). The legacy parser/generator/CLI APIs retain their text-only compatibility behavior.
+Copyright 2026 QualityMax. [Apache License 2.0](LICENSE).

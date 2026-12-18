@@ -365,7 +365,10 @@ def decode(source: str):
     # Reference parser assigns some nested fields after model construction.
     # Revalidate through the same strict JSON contract and reject nonfinite Any values.
     try:
-        doc = QTMLDocument.model_validate_json(canonical(doc.model_dump(mode="json")), strict=True)
+        # Temporary values (e.g. parsed strategy strings) can appear verbatim
+        # in serializer warnings. Validate the JSON before reporting any error.
+        raw = doc.model_dump(mode="json", warnings=False)
+        doc = QTMLDocument.model_validate_json(canonical(raw), strict=True)
     except Exception:
         raise ValueError("Invalid QTML document fields for qtml/1.0; use supported values and finite numbers") from None
     if doc.version != "1.0":

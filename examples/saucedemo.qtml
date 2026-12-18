@@ -2,7 +2,7 @@ QTML/1.0
 
 import "web.vocab" as web
 
-@author("ruslan@qualitymax.io")
+@author("author@example.org")
 @created("2026-02-10")
 @tags([demo, saucedemo, checkout])
 
@@ -22,7 +22,7 @@ contract SaucedemoCheckout @app("https://www.saucedemo.com") @version("1.0.0") {
         auth: email_password
         attributes {
             email: "standard_user"
-            password: "secret_sauce"
+            password: env(TEST_PASSWORD)
         }
     }
 
@@ -30,7 +30,7 @@ contract SaucedemoCheckout @app("https://www.saucedemo.com") @version("1.0.0") {
         auth: email_password
         attributes {
             email: "locked_out_user"
-            password: "secret_sauce"
+            password: env(TEST_PASSWORD)
         }
     }
 
@@ -53,7 +53,7 @@ contract SaucedemoCheckout @app("https://www.saucedemo.com") @version("1.0.0") {
             locked_user {
                 given: web.page(/index.html)
                 when: web.fill([data-test="username"], "locked_out_user")
-                    THEN web.fill([data-test="password"], "secret_sauce")
+                    THEN web.fill([data-test="password"], env(TEST_PASSWORD))
                     THEN web.click([data-test="login-button"])
                 then: web.element([data-test="error"]).visible
                     AND web.element([data-test="error"]).text CONTAINS "locked out"

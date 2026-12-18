@@ -3,7 +3,7 @@ QTML/1.0
 import "web.vocab" as web
 import "auth.vocab" as auth
 
-@author("ruslan@qualitymax.io")
+@author("author@example.org")
 @created("2026-02-10")
 @tags([e-commerce, checkout, p1])
 

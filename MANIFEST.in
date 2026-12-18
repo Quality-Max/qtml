@@ -1,0 +1,4 @@
+include CONTRIBUTING.md HISTORY.md SECURITY.md
+recursive-include examples *.qtml *.json *.md
+recursive-include spec *.md
+recursive-include tests/fixtures *.qtml *.json

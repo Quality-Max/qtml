@@ -1,0 +1,16 @@
+{
+  "schema": "qtml-interchange/1",
+  "profile": "qtml/1.0",
+  "document": {
+    "contracts": [{
+      "name": "Records",
+      "app": "demo",
+      "intents": [{
+        "name": "Open",
+        "when": "click id=edit-a",
+        "then": "appears id=editor-a",
+        "healing": {"strategy": "locator_repair", "max_attempts": 1}
+      }]
+    }]
+  }
+}

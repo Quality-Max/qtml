@@ -9,7 +9,7 @@
 | **Author** | Ruslan Strazhnyk / QualityMax |
 | **License** | Apache 2.0 |
 
-> "Testing has Gherkin for humans. Where's the language for AI agents?"
+> This draft includes design proposals. See the [implementation matrix](interchange-v1.md#compatibility-matrix) for supported interchange behavior and the [research history](../HISTORY.md) for milestones.
 
 ## Abstract
 
@@ -1602,7 +1602,7 @@ variation       = identifier [ "(" value ")" ] "->" expression
 comparator      = "<" | ">" | "<=" | ">=" | "==" | "!=" | "CONTAINS" | "MATCHES" ;
 ```
 
-## Appendix B: Media Type Registration
+## Appendix B: Proposed Media Type
 
 | | |
 |---|---|
@@ -1613,7 +1613,7 @@ comparator      = "<" | ">" | "<=" | ">=" | "==" | "!=" | "CONTAINS" | "MATCHES"
 
 ---
 
-QTML is an open specification. Contributions welcome at [github.com/qualitymax/qtml](https://github.com/Quality-Max/qtml)
+QTML is an open specification. Contributions welcome at [github.com/Quality-Max/qtml](https://github.com/Quality-Max/qtml)
 
 Copyright 2026 QualityMax. Licensed under Apache License 2.0.
 

@@ -42,7 +42,7 @@ all = ["pygls>=2.0,<3.0"]
 
 [project.urls]
 Homepage = "https://github.com/Quality-Max/qtml"
-Documentation = "https://github.com/Quality-Max/qtml/blob/main/spec/QTML-v0.1.md"
+Documentation = "https://github.com/Quality-Max/qtml/blob/master/spec/QTML-v0.1.md"
 Repository = "https://github.com/Quality-Max/qtml"
 
 [tool.setuptools.packages.find]
